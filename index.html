@@ -18,6 +18,10 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:1.5px solid var(--l
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 button.primary:hover{background:var(--acc2)}button:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1}
+.pb{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 6px}
+.pbt{height:12px;background:#e3e0d8;border-radius:99px;overflow:hidden}
+.pbt i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14b8a6,#0f766e);transition:width .5s ease}
+.pbl{display:flex;justify-content:space-between;font-size:.78rem;color:#9a9588;margin-top:5px;font-weight:600}.pbl .on{color:var(--acc)}.pbl .done{color:var(--ink)}
 .prog{height:8px;background:#e8e5dd;border-radius:99px;overflow:hidden;margin:6px 0 4px}.prog i{display:block;height:100%;background:var(--acc);transition:width .25s}
 .small{font-size:.85rem;color:var(--mut)}
 .lead{color:var(--mut);margin:0 0 6px}
@@ -30,7 +34,7 @@ button.primary:hover{background:var(--acc2)}button:disabled{opacity:.45;cursor:n
 .opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;margin:8px 0;padding:12px 14px;background:#fff}
 .opt.sel{border-color:var(--acc);background:#e6f4f1}
 .opt .dot{flex:0 0 18px;height:18px;border:2px solid #aaa;border-radius:50%;margin-top:3px}
-.opt.sel .dot{border-color:var(--acc);background:var(--acc);box-shadow:inset 0 0 0 3px #fff}
+.opt.multi .dot{border-radius:5px}.opt.sel .dot{border-color:var(--acc);background:var(--acc);box-shadow:inset 0 0 0 3px #fff}
 .tag{display:inline-block;font-size:.75rem;font-weight:700;color:#fff;border-radius:99px;padding:2px 10px;margin-right:6px}
 .t-Act{background:var(--act)}.t-Be{background:var(--be)}.t-Learn{background:var(--learn)}.t-Relate{background:var(--relate)}.t-Think{background:var(--think)}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
@@ -41,7 +45,7 @@ button.primary:hover{background:var(--acc2)}button:disabled{opacity:.45;cursor:n
 .sh-head{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:8px 0 14px;font-size:.95rem}
 .sk{border-top:2px solid var(--ink);padding:10px 0}
 .sk .n{font-weight:800;font-size:1.1rem;margin-right:6px}
-.sk .txt{font-weight:650;font-size:1.02rem}
+.sk .txt{font-weight:650;font-size:1.02rem}.skl{margin:4px 0 4px 14px;position:relative}.skl:before{content:'•';position:absolute;left:-14px}
 .ev{min-height:44px;border:1.5px dashed #b9b4a6;border-radius:8px;padding:6px 8px;margin:8px 0;font-size:.92rem}
 .ev:empty:before{content:"I trained this skill when… (write here)";color:#9a9588}
 .ask{background:#f3f1ea;border-radius:8px;padding:8px 12px;font-size:.9rem}
@@ -240,7 +244,7 @@ function start(){
     S.name=document.getElementById('name').value.trim();S.title=document.getElementById('title').value.trim();
     S.program=prog.value;S.bb=b[0].replace(/ \(\?\)/,'');
     S.base=b[1][0]==='ASK'?[...ab.querySelectorAll('input:checked')].map(x=>x.value):b[1];
-    S.i=0;S.ans={};S.dk2={};S.logged=false;S.text='';S.hits={};S.step='describe';render();};
+    S.i=0;S.ans={};S.dk2={};S.logged=false;S.text='';S.hits={};S.pmax=0;S.step='describe';render();};
 }
 function beginScreening(text){
   S.text=text;S.hits=text?matchText(text,activeGroups(S.program,S.base).map(g=>g.id)):{};
@@ -249,17 +253,15 @@ function describe(){
   $.innerHTML=`<div class="card"><h2>Tell us about your project</h2>
   <p class="lead">Write 2–4 sentences. What did you make or do? What did you use? Who is it for?<br><span class="small">You can write in English, Catalan or Spanish. It stays on this device.</span></p>
   <textarea id="txt" rows="6" placeholder="For example: I made a podcast about my neighbourhood. I interviewed three neighbours and…">${esc(S.text)}</textarea>
-  <p class="small"><span id="wc">0</span> words · write at least 8</p>
-  <div class="nav"><button id="sk">Skip this step</button><button class="primary" id="ct" disabled>Continue →</button></div></div>`;
+  <p class="small"><span id="wc">0</span> words · please write at least 8</p>
+  <div class="nav"><span></span><button class="primary" id="ct" disabled>Continue →</button></div></div>`;
   const ta=document.getElementById('txt'),ct=document.getElementById('ct');
   const upd=()=>{const n=ta.value.trim().split(/\s+/).filter(Boolean).length;document.getElementById('wc').textContent=n;ct.disabled=n<8;};
-  ta.oninput=upd;upd();ct.onclick=()=>beginScreening(ta.value.trim());document.getElementById('sk').onclick=()=>beginScreening('');
+  ta.oninput=upd;upd();ct.onclick=()=>beginScreening(ta.value.trim());
 }
 function screen(){
   const it=S.items[S.i],n=S.items.length,t=QS[it.g][it.k];
-  $.innerHTML=`<div class="card"><div class="small">Question ${S.i+1} of about ${n}</div>
-  <div class="prog"><i style="width:${Math.min(100,(S.i/n)*100)}%"></i></div><br>
-  <p class="lead">While working on my project, I…</p>
+  $.innerHTML=`<div class="card"><p class="lead">While working on my project, I…</p>
   <p class="q">${esc(t[0])}</p><p class="ex">${esc(t[1])}</p>
   <div class="row yn"><button class="yes" data-v="1">Yes</button><button class="no" data-v="0">No</button></div>
   <div class="yn2"><button class="dk">I don't know</button></div>
@@ -278,24 +280,28 @@ function deep(){
   let comp=c.g;
   if(c.g==='Literacy'){const langs=[...new Set(DATA[S.program].filter(x=>gOf(x.c)==='Literacy').map(x=>x.c))];
     if(langs.length>1){ if(!S.lang||!langs.includes(S.lang)){
-      $.innerHTML=`<div class="card"><div class="small">Skill ${S.ci+1} of ${n}</div><div class="prog"><i style="width:${(S.ci/n)*100}%"></i></div><br>
-      <p class="q">Which language did you read, write or present in?</p>${langs.map(l=>`<button class="opt" data-l="${esc(l)}"><span class="dot"></span>${esc(l.replace('Literacy ',''))}</button>`).join('')}
+      $.innerHTML=`<div class="card"><p class="q">Which language did you read, write or present in?</p>${langs.map(l=>`<button class="opt" data-l="${esc(l)}"><span class="dot"></span>${esc(l.replace('Literacy ',''))}</button>`).join('')}
       <button class="opt" data-l=""><span class="dot"></span>None of these</button>
       <button class="opt" data-l="dk"><span class="dot"></span>I don't know</button></div>`;
       $.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ if(b.dataset.l==='dk'){S.dk2[c.g+' (language)']=1;nextDeep(null);}else if(b.dataset.l){S.lang=b.dataset.l;render();}else{nextDeep(null);} });return;}
       comp=S.lang;} else comp=langs[0];}
   const sk0=skillsOf(S.program,comp);
   const ov=sk0.map(x=>skillOverlap(x.s,S.text));
-  const sk=sk0.map((x,i)=>({...x,ov:ov[i]})).sort((a,b)=>b.ov-a.ov);let sel=null;
-  $.innerHTML=`<div class="card"><div class="small">Skill ${S.ci+1} of ${n}</div><div class="prog"><i style="width:${(S.ci/n)*100}%"></i></div><br>
-  <span class="tag t-${c.dom}">${esc(domName(c.dom))}</span><span class="small">${esc(c.g)}</span>
-  <p class="q">Which sentence is closest to what you did?</p><p class="ex">Choose only one.</p>
-  <div id="opts">${sk.map((x,i)=>`<button class="opt" data-i="${i}"><span class="dot"></span><span>${x.ov?'<b title="Matches words in your description">★ </b>':''}${esc(x.s)}</span></button>`).join('')}
+  const sk=sk0.map((x,i)=>({...x,ov:ov[i]})).sort((a,b)=>b.ov-a.ov);let sel=new Set();
+  $.innerHTML=`<div class="card"><span class="tag t-${c.dom}">${esc(domName(c.dom))}</span><span class="small">${esc(c.g)}</span>
+  <p class="q">Which sentence is closest to what you did?</p><p class="ex">Choose all the sentences that fit.</p>
+  <div id="opts">${sk.map((x,i)=>`<button class="opt multi" data-i="${i}"><span class="dot"></span><span>${x.ov?'<b title="Matches words in your description">★ </b>':''}${esc(x.s)}</span></button>`).join('')}
   <button class="opt" data-i="-1"><span class="dot"></span><span>None of these</span></button>
   <button class="opt" data-i="-2"><span class="dot"></span><span>I don't know</span></button></div>
   <div class="nav"><span></span><button class="primary" id="nx" disabled>Next →</button></div></div>`;
-  $.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{$.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;document.getElementById('nx').disabled=false;});
-  document.getElementById('nx').onclick=()=>{if(sel===-2)S.dk2[comp]=1;nextDeep(sel>=0?{...c,c:comp,s:sk[sel].s,id:sk[sel].id}:null);};
+  $.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+    if(i<0){const had=sel.has(i);sel.clear();$.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));if(!had){sel.add(i);b.classList.add('sel');}}
+    else{sel.delete(-1);sel.delete(-2);$.querySelectorAll('[data-i="-1"],[data-i="-2"]').forEach(o=>o.classList.remove('sel'));
+      if(sel.has(i)){sel.delete(i);b.classList.remove('sel');}else{sel.add(i);b.classList.add('sel');}}
+    document.getElementById('nx').disabled=sel.size===0;});
+  document.getElementById('nx').onclick=()=>{if(sel.has(-2))S.dk2[comp]=1;
+    const ch=[...sel].filter(i=>i>=0).sort((a,b)=>a-b).map(i=>({s:sk[i].s,id:sk[i].id}));
+    nextDeep(ch.length?{...c,c:comp,skills:ch}:null);};
 }
 function nextDeep(p){ if(p)S.picks.push(p); S.ci++;S.lang=null; if(S.ci>=S.cands.length){S.result=buildResult(S.picks);S.step='result';} render(); }
 const domName=d=>({Act:'Learning to Act',Be:'Learning to Be',Learn:'Learning to Learn',Relate:'Learning to Relate',Think:'Learning to Think'}[d]);
@@ -311,7 +317,7 @@ function reportText(){const L=loadLog();const d=dkList();
    'Screening questions asked: '+S.items.length+' | "I don\'t know": '+d.length,
    ...d.map(k=>'  DK → '+qText(k)),...Object.keys(S.dk2).map(k=>'  DK (phase 2) → '+k),
    'Description: '+(S.text||'(skipped)'),'Text hits: '+(Object.entries(S.hits).map(([g,w])=>g+' ['+w.join(', ')+']').join(' ; ')||'none'),
-   'Result: '+S.result.map(x=>x.g+' — '+x.s).join(' || '),
+   'Result: '+S.result.map(x=>x.g+' — '+x.skills.map(k=>k.s).join(' / ')).join(' || '),
    '--- Accumulated in this browser ('+L.n+' sessions) ---',
    ...Object.entries(L.dk).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+'× '+qText(k)),
    ...Object.entries(L.dk2).map(([k,v])=>v+'× (phase 2) '+k)].join('\n');}
@@ -319,11 +325,11 @@ function result(){
   logSession();
   const r=S.result;
   const rows=r.map((x,i)=>`<div class="sk"><span class="n">${i+1}</span><span class="tag t-${x.dom}">${esc(domName(x.dom))}</span><span class="small">${esc(x.g)}${x.same?'':' · from another domain'}</span>
-   <div class="txt">${esc(x.s)}</div><div class="ev" contenteditable="true"></div>
+   <div class="txt">${x.skills.map(k=>`<div class="skl">${esc(k.s)}</div>`).join('')}</div><div class="ev" contenteditable="true"></div>
    <div class="ask"><b>Visitor — ask me:</b><ul>${ASK[x.g].map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div></div>`).join('');
   const base=S.base.map(esc).join(', ')||'—';
   const pilot=S.cls.map(x=>`<tr><td>${esc(x.g)}</td><td>${x.dom}${x.same?' (same)':''}</td><td>${esc((S.hits[x.g]||[]).join(', '))}</td><td>${x.yes}/2</td><td>${x.level}</td><td>${S.picks.find(p=>p.g===x.g)?'picked':(S.cands.find(c=>c.g===x.g)?'offered':'')}</td></tr>`).join('');
-  $.innerHTML=`<div class="card no-print"><h2>Your 3 skills to explore</h2><p class="lead">${r.length?'Click the grey boxes to write when you trained each skill, then print your sheet.':'No skills were suggested. Talk with your guide: maybe your project used skills we did not ask about.'}</p>
+  $.innerHTML=`<div class="card no-print"><h2>Your 3 skill areas to explore</h2><p class="lead">${r.length?'Click the grey boxes to write when you trained these skills, then print your sheet.':'No skills were suggested. Talk with your guide: maybe your project used skills we did not ask about.'}</p>
    <div class="row"><button class="primary" id="pr">Print A4 sheet</button><button id="re">Start again</button></div><p class="small" id="pmsg"></p></div>
   <div class="card" id="sheetwrap"><div id="sheet"><h1>Connect Your Own Skills</h1>
    <div class="sh-head"><div><b>Name:</b> ${esc(S.name)}</div><div><b>Group:</b> ${esc(S.program)}</div>
@@ -342,7 +348,20 @@ function result(){
   document.getElementById('re').onclick=()=>{S.step='start';S.bb='';render();};
   document.getElementById('pr').onclick=()=>{try{window.print();}catch(e){} document.getElementById('pmsg').textContent='If nothing opened, use Ctrl/Cmd + P. Only the A4 sheet will print.';};
 }
-function render(){ if(S.step==='start')start();else if(S.step==='describe')describe();else if(S.step==='screen')screen();else if(S.step==='deep')deep();else result(); window.scrollTo(0,0);}
+function progress(){
+  const gs=activeGroups(S.program,S.base),nonhit=gs.filter(g=>!S.hits[g.id]).length;
+  const allA=gs.every(g=>S.ans[g.id+'|0']!==undefined);
+  const scr=S.items.length+(allA||S.step==='deep'?0:Math.round(nonhit*0.35));
+  const deep=S.step==='deep'?S.cands.length:5;
+  const total=2+scr+deep;let done=0,stage=0;
+  if(S.step==='describe'){done=0.5;stage=0;}
+  else if(S.step==='screen'){done=1+S.i;stage=1;}
+  else if(S.step==='deep'){done=1+S.items.length+S.ci;stage=2;}
+  S.pmax=Math.max(S.pmax||0,Math.min(97,done/total*100));
+  const L=['Your project','Quick questions','Your skills'];
+  return `<div class="pb"><div class="pbt" role="progressbar" aria-valuenow="${Math.round(S.pmax)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${S.pmax}%"></i></div>
+   <div class="pbl">${L.map((l,i)=>`<span class="${i<stage?'done':i===stage?'on':''}">${l}</span>`).join('')}</div></div>`;}
+function render(){ if(S.step==='start')start();else if(S.step==='describe')describe();else if(S.step==='screen')screen();else if(S.step==='deep')deep();else result(); if(['describe','screen','deep'].includes(S.step))$.insertAdjacentHTML('afterbegin',progress()); window.scrollTo(0,0);}
 document.addEventListener('keydown',e=>{ if(S.step!=='screen')return; const k=e.key.toLowerCase();
  if(k==='y')$.querySelector('.yes').click(); if(k==='n')$.querySelector('.no').click(); if(k==='d')$.querySelector('.dk').click();});
 render();
